@@ -1,0 +1,792 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>سجل متابعة الطلاب — (دليل أنماط التعلّم)</title>
+<style>
+  :root{
+    --bg:#fff7ed;--panel:#ffffff;--ink:#1f2937;--muted:#6b7280;
+    --primary:#f97316;--green:#10b981;--yellow:#f59e0b;--red:#ef4444;--purple:#7c3aed;
+    --gray-100:#f3f4f6;--gray-200:#e5e7eb;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,"Cairo",Arial;background:var(--bg);color:var(--ink)}
+  h1,h2,h3{margin:0 0 .5rem}
+  .container{max-width:1100px;margin:0 auto;padding:16px}
+  .card{background:var(--panel);border:1px solid var(--gray-200);border-radius:14px;padding:16px;box-shadow:0 8px 20px rgba(0,0,0,.06)}
+  .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  .btn{border:0;border-radius:10px;padding:10px 14px;cursor:pointer;font-weight:700}
+  .btn.primary{background:var(--primary);color:#fff}
+  .btn.green{background:var(--green);color:#fff}
+  .btn.gray{background:#6b7280;color:#fff}
+  .btn.red{background:var(--red);color:#fff}
+  .btn.small{padding:6px 10px;font-size:14px;border-radius:8px}
+  .input,select{padding:10px 12px;border:1px solid var(--gray-200);border-radius:10px;outline:0;background:#fff}
+  .input:focus,select:focus{border-color:var(--primary)}
+  .table{width:100%;border-collapse:collapse}
+  .table th,.table td{border:1px solid var(--gray-200);padding:10px;text-align:right;vertical-align:top}
+  .table thead th{background:#e0f2fe}
+  .badge{display:inline-flex;align-items:center;gap:8px;background:var(--gray-100);border:1px solid var(--gray-200);border-radius:999px;padding:6px 10px;color:#065f46}
+  .statGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+  .stat{background:#fff;border:1px solid var(--gray-200);border-radius:12px;padding:12px;text-align:center}
+  .progress{width:100%;height:10px;background:var(--gray-200);border-radius:999px;overflow:hidden}
+  .bar{height:100%;width:0;transition:width .35s ease;border-radius:999px}
+  .sectionTitle{font-weight:800;color:#1f2937;margin:16px 0 8px}
+  .muted{color:#6b7280;font-size:14px}
+  .center{text-align:center}
+  .footer{font-size:12px;color:#6b7280;text-align:center;margin:18px 0}
+  .hidden{display:none}
+  .pill{background:#fff7ed;border:1px dashed var(--primary);padding:8px 10px;border-radius:10px}
+
+  /* Letterhead */
+  .letterhead{position:relative;border-bottom:2px solid #ddd}
+  .lh-title{font-weight:900;font-size:22px}
+  .lh-line{font-size:14px;margin-top:3px}
+  .lh-school{font-weight:800;font-size:18px;margin-top:6px}
+  .lh-meta{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:8px;color:#374151;font-size:13px}
+  .lh-meta span{background:#f3f4f6;border:1px solid #e5e7eb;border-radius:999px;padding:2px 8px}
+  .print-only{display:none}
+
+  /* Guide */
+  .guideGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:10px}
+  .guideBox{border:1px solid var(--gray-200);border-radius:12px;padding:12px;background:#fff}
+  .tag{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--gray-200);border-radius:999px;padding:4px 10px;background:var(--gray-100);font-size:13px;color:#111827;font-weight:800}
+  .guideList{margin:10px 0 0;padding:0 18px 0 0;line-height:1.9}
+
+  /* Printing: show plain text instead of inputs/selects */
+  .printValue{display:none}
+  @media print{
+    .no-print{display:none !important}
+    .print-only{display:block !important}
+    body{background:#fff}
+    .card{border:2px solid #000;box-shadow:none;border-radius:0}
+    .letterhead{border-bottom:2px solid #000;margin-bottom:10px}
+    .lh-title{font-size:24px}
+    .lh-school{font-size:20px}
+    .print-sign{margin-top:20px;font-size:14px}
+    .printHide{display:none !important}
+    .printValue{display:inline !important;font-weight:700}
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div id="letterheadDisplay" class="card letterhead">
+    <div class="center">
+      <div id="lhMinistry" class="lh-title">وزارة التعليم</div>
+      <div id="lhDirectorate" class="lh-line"></div>
+      <div id="lhOffice" class="lh-line"></div>
+      <div id="lhSchool" class="lh-school"></div>
+      <div id="lhMeta" class="lh-meta"></div>
+    </div>
+  </div>
+
+  <div class="card no-print">
+    <h3 class="sectionTitle">الترويسة (كليشة الطباعة)</h3>
+    <div class="row">
+      <input id="inpMinistry" class="input" placeholder="اسم الوزارة" style="flex:1"/>
+      <input id="inpDirectorate" class="input" placeholder="الإدارة التعليمية" style="flex:1"/>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <input id="inpOffice" class="input" placeholder="مكتب التعليم (اختياري)" style="flex:1"/>
+      <input id="inpSchool" class="input" placeholder="اسم المدرسة" style="flex:1"/>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <input id="inpYear" class="input" placeholder="العام الدراسي" style="flex:1"/>
+      <input id="inpSemester" class="input" placeholder="الفصل الدراسي" style="flex:1"/>
+      <input id="inpPrincipal" class="input" placeholder="اسم مدير/ة المدرسة" style="flex:1"/>
+    </div>
+  </div>
+
+  <div style="height:12px"></div>
+
+  <div class="card center">
+    <div style="font-size:42px">🏫</div>
+    <h1>سجل متابعة الطلاب</h1>
+    <div class="muted">✨ فكرة المعلمة فاطمة هزازي ✨</div>
+  </div>
+
+  <div style="height:12px"></div>
+
+  <div class="card">
+    <div class="row no-print">
+      <button id="btnImportJSON" class="btn gray small">📥 استيراد البيانات (JSON)</button>
+      <input id="fileJSON" type="file" accept=".json" class="hidden"/>
+      <button id="btnSaveJSON" class="btn green small">💾 حفظ البيانات</button>
+      <button id="btnSaveTxt" class="btn small" style="background:#9333ea;color:#fff">📄 حفظ نصي</button>
+      <button id="btnPrint" class="btn small primary">🖨️ طباعة PDF</button>
+      <input id="search" class="input" placeholder="🔎 ابحث بالاسم..." style="margin-right:auto; min-width:230px"/>
+      <button id="resetAll" class="btn red small">🗑️ إعادة تهيئة كل البيانات</button>
+    </div>
+
+    <div style="height:8px"></div>
+    <div class="row">
+      <select id="grade" class="input">
+        <option value="">🎓 -- اختر الصف الدراسي --</option>
+      </select>
+      <input id="subject" class="input" placeholder="المادة (مثال: الرياضيات)"/>
+      <input id="teacher" class="input" placeholder="اسم المعلم/المعلمة (مثال: أ/ فاطمة هزازي)"/>
+    </div>
+    <div id="gradeBadge" class="center" style="margin-top:10px"></div>
+
+    <div class="muted center" style="margin-top:8px">🔒 البيانات تُحفظ محليًا على هذا الجهاز (دون أي حساب)</div>
+  </div>
+
+  <div style="height:12px"></div>
+
+  <div class="card no-print">
+    <h3 class="sectionTitle">إضافة طالب جديد</h3>
+    <div class="row">
+      <input id="newName" class="input" placeholder="اسم الطالب/ة" style="flex:1; min-width:260px"/>
+      <button id="addBtn" class="btn primary">➕ إضافة</button>
+    </div>
+  </div>
+
+  <div style="height:12px"></div>
+  <div class="card">
+    <div class="tableWrap">
+      <table class="table print-table" aria-label="Students Table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>اسم الطالب/ة</th>
+            <th>نمط المتعلم</th>
+            <th>مستوى الطالب</th>
+            <th class="no-print center">الإجراءات</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div style="height:12px"></div>
+  <div id="quickStats" class="statGrid"></div>
+
+  <div style="height:12px"></div>
+  <div class="card">
+    <h3 class="sectionTitle center">إحصاءات أنماط التعلّم</h3>
+    <div id="styleStats" class="statGrid"></div>
+  </div>
+
+  <div style="height:12px"></div>
+  <div class="card no-print" id="guideCard">
+    <div class="row" style="justify-content:space-between; align-items:flex-start">
+      <div>
+        <h3 class="sectionTitle" style="margin:0 0 6px">ماذا يناسب كل نمط تعلّم؟</h3>
+        <div class="muted">اختاري النمط لعرض أفكار واستراتيجيات مناسبة داخل الحصة.</div>
+      </div>
+      <button id="btnPrintGuide" class="btn gray small">🖨️ طباعة دليل الأنماط</button>
+    </div>
+
+    <div class="row" style="margin-top:10px">
+      <select id="stylePicker" class="input" style="min-width:220px"></select>
+      <div class="pill muted">💡 اضغطي زر 📌 بجانب الطالب للانتقال مباشرة إلى دليله</div>
+    </div>
+
+    <div id="guideContent"></div>
+  </div>
+
+  <div style="height:12px"></div>
+  <div class="card">
+    <h3 class="sectionTitle center">إحصاءات مستويات الطلاب</h3>
+    <div id="levelStats" class="statGrid"></div>
+  </div>
+
+  <div class="print-only card print-sign">
+    <div><strong>اسم مدير/ة المدرسة:</strong> <span id="principalPrint"></span></div>
+  </div>
+
+  <div class="footer no-print">
+    برمجة: أ/ فاطمة هزازي – ملتقى معلمي ومعلمات الرياضيات • ملتقى التعليم التفاعلي
+  </div>
+</div>
+
+<script>
+(function(){
+  const STORAGE_KEY = 'studentTracker_v3_no_attendance';
+  const gradeOptions = ['الأول الابتدائي','الثاني الابتدائي','الثالث الابتدائي','الرابع الابتدائي','الخامس الابتدائي','السادس الابتدائي','الأول المتوسط','الثاني المتوسط','الثالث المتوسط','الأول الثانوي','الثاني الثانوي','الثالث الثانوي'];
+
+  const learningStyles = ['بصري','سمعي','حركي','قرائي/كتابي','تفاعلي','منطقي'];
+  const styleStatKeys = ['بصري','سمعي','حركي','قرائي/كتابي','تفاعلي','منطقي'];
+  const levelOptions = ['دون المتوسط','ضمن المتوسط','فوق المتوسط'];
+
+  // دليل الأنماط (ثابت) — يمكنك تعديله كما تحبين
+  const STYLE_GUIDE = {
+    'بصري': {
+      brief: 'يفهم أفضل عبر الرؤية: صور، ألوان، مخططات، وتلخيص بصري للخطوات.',
+      strategies: [
+        'استخدمي ألوان مختلفة لتمييز (المعطيات/المطلوب/الخطوات).',
+        'اعرضي مخططات/جداول/خرائط ذهنية قبل البدء بالحل.',
+        'استخدمي بطاقات مصوّرة وأمثلة مرئية قصيرة.',
+        'اطلبي من الطالب/ة رسم الفكرة قبل كتابة الحل.'
+      ],
+      examples: [
+        'تمثيل الضرب بنموذج مصفوفة (صفوف×أعمدة).',
+        'استخدام مخطط شريطي لمسائل المقارنة.',
+        'رسم خط الأعداد لتوضيح القسمة/الطرح المتكرر.'
+      ]
+    },
+    'سمعي': {
+      brief: 'يتعلم عبر الاستماع والحوار: شرح شفهي، أسئلة وأجوبة، وترديد الحقائق.',
+      strategies: [
+        'اسألي أسئلة متدرجة بصوت واضح واتركي وقتًا للإجابة.',
+        'استخدمي طريقة (أنا أقول – أنتم تكررون) لحقائق الضرب.',
+        'حوّلي المسألة إلى قصة قصيرة تُحكى ثم يُستخرج المطلوب.',
+        'اسمحي بتسجيل صوتي لخطوات الحل ثم إعادة الاستماع.'
+      ],
+      examples: [
+        'شرح شفهي لخطوات القسمة ثم يرددها الطالب/ة.',
+        'نقاش: لماذا هذا الاختيار صحيح؟ وكيف عرفنا؟',
+        'مسابقة سريعة “سؤال بصوت + إجابة فورية”.'
+      ]
+    },
+    'حركي': {
+      brief: 'يفهم بالتجربة والحركة: لمس، تركيب، تمثيل، وأنشطة عملية.',
+      strategies: [
+        'استخدمي قطع العد/مكعبات/أشرطة قياس للتجسيد.',
+        'طبّقي “محطات تعلم” فيها نشاط عملي قصير لكل مهارة.',
+        'اسمحي بتمثيل المسألة (توزيع/تجميع) داخل الصف.',
+        'استخدمي ألعاب سحب وإفلات أو بطاقات تُرتّب باليد.'
+      ],
+      examples: [
+        'القسمة بتوزيع المكعبات على مجموعات متساوية.',
+        'قياس أطوال حقيقية داخل الفصل (مسطرة/شريط).',
+        'تركيب أشكال هندسية بمكعبات لبناء مفهوم المساحة.'
+      ]
+    },
+    'قرائي/كتابي': {
+      brief: 'يفهم بالقراءة والكتابة: تدوين، تلخيص، قوائم، وخطوات مكتوبة.',
+      strategies: [
+        'استخدمي ورقة “خطوات الحل” يكتبها الطالب/ة لكل مسألة.',
+        'اعتمدي جداول تلخيص (المعطيات/المطلوب/الخطة/الحل).',
+        'اطلبي كتابة شرح مختصر: لماذا اخترت هذه العملية؟',
+        'وفري بطاقات كلمات (مصطلحات/رموز) مع تعريفاتها.'
+      ],
+      examples: [
+        'كتابة قاعدة الضرب/القسمة في سطر ثم تطبيقها.',
+        'تلخيص درس القياس في جدول وحدات وأمثلة.',
+        'إعادة صياغة المسألة بكلمات الطالب/ة ثم الحل.'
+      ]
+    },
+    'تفاعلي': {
+      brief: 'يتعلم بالتفاعل والتعاون: مجموعات، لعب أدوار، تحديات، ومسابقات.',
+      strategies: [
+        'تعلم تعاوني (ثنائي/مجموعات) مع أدوار واضحة.',
+        'ألعاب تعليمية تنافسية مع نقاط/شارات.',
+        'تحديات قصيرة “حلّين مختلفين لنفس المسألة”.',
+        'مراجعة جماعية: طالب/ة يشرح والآخرون يقيمون.'
+      ],
+      examples: [
+        'نشاط مجموعات: كل مجموعة تحل نوع مسألة ثم تعرض.',
+        'لعبة بطاقات: اسحب بطاقة (مسألة) ونافس بالزمن.',
+        'تطبيق تفاعلي: اختيار متعدد مع تفسير السبب.'
+      ]
+    },
+    'منطقي': {
+      brief: 'يفهم بالمنطق والأنماط: استنتاج، تبرير، علاقات، ومسائل متعددة الخطوات.',
+      strategies: [
+        'اعرضي أنماطًا واطلبي التنبؤ بالخطوة التالية.',
+        'شجعي على التبرير: “كيف عرفت؟” و“ما الدليل؟”.',
+        'استخدمي ألغازًا قصيرة تربط مهارتين معًا.',
+        'قدمي مسائل تتطلب أكثر من خطوة مع مخطط حل.'
+      ],
+      examples: [
+        'اكتشاف أنماط جدول الضرب (الزوجي/العشري).',
+        'مسائل تتطلب اختيار العملية ثم التحقق بالمعكوس.',
+        'ألغاز منطقية بسيطة مرتبطة بالأعداد والعمليات.'
+      ]
+    }
+  };
+
+  const els = {
+    grade: document.getElementById('grade'),
+    subject: document.getElementById('subject'),
+    teacher: document.getElementById('teacher'),
+    gradeBadge: document.getElementById('gradeBadge'),
+    newName: document.getElementById('newName'),
+    addBtn: document.getElementById('addBtn'),
+    tbody: document.getElementById('tbody'),
+    quickStats: document.getElementById('quickStats'),
+    styleStats: document.getElementById('styleStats'),
+    levelStats: document.getElementById('levelStats'),
+    btnImportJSON: document.getElementById('btnImportJSON'),
+    fileJSON: document.getElementById('fileJSON'),
+    btnSaveJSON: document.getElementById('btnSaveJSON'),
+    btnSaveTxt: document.getElementById('btnSaveTxt'),
+    btnPrint: document.getElementById('btnPrint'),
+    search: document.getElementById('search'),
+    resetAll: document.getElementById('resetAll'),
+
+    inpMinistry: document.getElementById('inpMinistry'),
+    inpDirectorate: document.getElementById('inpDirectorate'),
+    inpOffice: document.getElementById('inpOffice'),
+    inpSchool: document.getElementById('inpSchool'),
+    inpYear: document.getElementById('inpYear'),
+    inpSemester: document.getElementById('inpSemester'),
+    inpPrincipal: document.getElementById('inpPrincipal'),
+
+    lhMinistry: document.getElementById('lhMinistry'),
+    lhDirectorate: document.getElementById('lhDirectorate'),
+    lhOffice: document.getElementById('lhOffice'),
+    lhSchool: document.getElementById('lhSchool'),
+    lhMeta: document.getElementById('lhMeta'),
+    principalPrint: document.getElementById('principalPrint'),
+
+    guideCard: document.getElementById('guideCard'),
+    stylePicker: document.getElementById('stylePicker'),
+    guideContent: document.getElementById('guideContent'),
+    btnPrintGuide: document.getElementById('btnPrintGuide'),
+  };
+
+  gradeOptions.forEach(g => {
+    const o = document.createElement('option');
+    o.value = g; o.textContent = g;
+    els.grade.appendChild(o);
+  });
+
+  learningStyles.forEach(s => {
+    const o = document.createElement('option');
+    o.value = s; o.textContent = s;
+    els.stylePicker.appendChild(o);
+  });
+
+  const state = {
+    classInfo: {
+      className:'', subject:'', teacherName:'',
+      ministry:'وزارة التعليم', directorate:'', office:'', schoolName:'',
+      academicYear:'', semester:'', principalName:''
+    },
+    students: [],
+    searchQuery:'',
+    ui: { guideStyle: learningStyles[0] }
+  };
+
+  function save(){ try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }catch(e){} }
+  function load(){
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if(raw){
+        const data = JSON.parse(raw);
+        state.classInfo = { ...state.classInfo, ...(data.classInfo||{}) };
+        state.students = Array.isArray(data.students) ? data.students : [];
+        if(data.ui) state.ui = { ...state.ui, ...data.ui };
+      }
+    }catch(e){}
+  }
+
+  function renderLetterhead(){
+    const ci = state.classInfo;
+    els.lhMinistry.textContent = ci.ministry || '';
+    els.lhDirectorate.textContent = ci.directorate || '';
+    els.lhDirectorate.style.display = ci.directorate ? '' : 'none';
+    els.lhOffice.textContent = ci.office || '';
+    els.lhOffice.style.display = ci.office ? '' : 'none';
+    els.lhSchool.textContent = ci.schoolName || '';
+    els.lhSchool.style.display = ci.schoolName ? '' : 'none';
+
+    const meta = [];
+    if(ci.academicYear) meta.push('العام: ' + ci.academicYear);
+    if(ci.semester) meta.push('الفصل: ' + ci.semester);
+    if(ci.className) meta.push('الصف: ' + ci.className);
+    if(ci.subject) meta.push('المادة: ' + ci.subject);
+    if(ci.teacherName) meta.push('المعلم/ة: ' + ci.teacherName);
+
+    els.lhMeta.innerHTML = meta.map(x => `<span>${escapeHtml(x)}</span>`).join('');
+    els.lhMeta.style.display = meta.length ? 'flex' : 'none';
+
+    els.principalPrint.textContent = ci.principalName || '________________________';
+
+    els.inpMinistry.value = ci.ministry || '';
+    els.inpDirectorate.value = ci.directorate || '';
+    els.inpOffice.value = ci.office || '';
+    els.inpSchool.value = ci.schoolName || '';
+    els.inpYear.value = ci.academicYear || '';
+    els.inpSemester.value = ci.semester || '';
+    els.inpPrincipal.value = ci.principalName || '';
+  }
+
+  function filtered(){
+    if(!state.searchQuery) return state.students;
+    return state.students.filter(s => (s.name||'').toLowerCase().includes(state.searchQuery));
+  }
+
+  function buildSelect(options, selected){
+    return options.map(v => `<option ${v===selected?'selected':''}>${escapeHtml(v)}</option>`).join('');
+  }
+
+  function renderTable(){
+    const rows = filtered().map((s, i) => {
+      const styleCell = `
+        <div class="row" style="gap:8px;flex-wrap:nowrap;justify-content:flex-start">
+          <select class="input printHide" data-id="${s.id}" data-field="learningStyle" style="min-width:160px">
+            ${buildSelect(learningStyles, s.learningStyle)}
+          </select>
+          <span class="printValue">${escapeHtml(s.learningStyle||'')}</span>
+          <button class="btn gray small no-print" data-guide="${s.id}" title="ماذا يناسب هذا النمط؟">📌</button>
+        </div>
+      `;
+      const lvlCell = `
+        <select class="input printHide" data-id="${s.id}" data-field="level">
+          ${buildSelect(levelOptions, s.level)}
+        </select>
+        <span class="printValue">${escapeHtml(s.level||'')}</span>
+      `;
+
+      return `<tr>
+        <td>${i+1}</td>
+        <td>
+          <input class="input printHide" data-id="${s.id}" data-field="name" value="${escapeHtml(s.name)}"/>
+          <span class="printValue">${escapeHtml(s.name)}</span>
+        </td>
+        <td>${styleCell}</td>
+        <td>${lvlCell}</td>
+        <td class="no-print center"><button class="btn red small" data-del="${s.id}">🗑️ حذف</button></td>
+      </tr>`;
+    }).join('');
+
+    els.tbody.innerHTML = rows || `<tr><td colspan="5" class="center muted">لا توجد بيانات</td></tr>`;
+
+    els.tbody.querySelectorAll('button[data-del]').forEach(b =>
+      b.addEventListener('click', () => deleteStudent(Number(b.getAttribute('data-del'))))
+    );
+
+    els.tbody.querySelectorAll('button[data-guide]').forEach(b =>
+      b.addEventListener('click', () => {
+        const id = Number(b.getAttribute('data-guide'));
+        const s = state.students.find(x => x.id === id);
+        if(!s) return;
+        showGuideFor(s.learningStyle);
+      })
+    );
+
+    els.tbody.querySelectorAll('input[data-field], select[data-field]').forEach(el =>
+      el.addEventListener('change', () => {
+        const id = Number(el.getAttribute('data-id'));
+        const field = el.getAttribute('data-field');
+        updateField(id, field, el.value);
+      })
+    );
+  }
+
+  function renderQuickStats(){
+    const total = state.students.length;
+    const above = state.students.filter(s => s.level === 'فوق المتوسط').length;
+    const below = state.students.filter(s => s.level === 'دون المتوسط').length;
+
+    els.quickStats.innerHTML = `
+      <div class="stat"><div>إجمالي الطلاب</div><div style="font-size:28px;font-weight:900;color:#f97316">${total}</div></div>
+      <div class="stat"><div>فوق المتوسط</div><div style="font-size:28px;font-weight:900;color:#10b981">${above}</div></div>
+      <div class="stat"><div>دون المتوسط</div><div style="font-size:28px;font-weight:900;color:#ef4444">${below}</div></div>
+    `;
+  }
+
+  function countBy(arr, key){
+    const m = {};
+    arr.forEach(s => { const v = s[key] || ''; m[v] = (m[v]||0) + 1; });
+    return m;
+  }
+  function pct(n, total){ total = total || 1; return Math.round((n * 100) / total); }
+  function statCard(title, count, percent, color){
+    const colorMap = { green:'#059669', yellow:'#f59e0b', red:'#ef4444', purple:'#7c3aed' };
+    const col = colorMap[color] || '#7c3aed';
+    return `<div class="stat">
+      <div class="row" style="justify-content:space-between">
+        <div style="font-weight:800">${escapeHtml(title)}</div>
+        <div class="muted">${count} طالب/ة</div>
+      </div>
+      <div class="progress" style="margin-top:8px">
+        <div class="bar" style="width:${percent}%; background:${col}"></div>
+      </div>
+      <div class="muted" style="text-align:left">${percent}%</div>
+    </div>`;
+  }
+
+  function renderStyleStats(){
+    const total = state.students.length || 1;
+    const counts = countBy(state.students, 'learningStyle');
+    els.styleStats.innerHTML = styleStatKeys
+      .map(k => statCard(k, counts[k]||0, pct((counts[k]||0), total), 'purple'))
+      .join('');
+  }
+
+  function renderLevelStats(){
+    const total = state.students.length || 1;
+    const keys = ['فوق المتوسط','ضمن المتوسط','دون المتوسط'];
+    const color = (k) => k === 'فوق المتوسط' ? 'green' : (k === 'ضمن المتوسط' ? 'yellow' : 'red');
+    const counts = countBy(state.students, 'level');
+    els.levelStats.innerHTML = keys
+      .map(k => statCard(k, counts[k]||0, pct((counts[k]||0), total), color(k)))
+      .join('');
+  }
+
+  function renderGuide(){
+    const style = els.stylePicker.value || learningStyles[0];
+    const g = STYLE_GUIDE[style] || { brief:'', strategies:[], examples:[] };
+
+    els.guideContent.innerHTML = `
+      <div class="guideGrid">
+        <div class="guideBox">
+          <div class="tag">🎯 الفكرة</div>
+          <div style="margin-top:10px;font-weight:800">${escapeHtml(g.brief)}</div>
+        </div>
+
+        <div class="guideBox">
+          <div class="tag">✅ استراتيجيات مناسبة</div>
+          <ul class="guideList">
+            ${(g.strategies||[]).map(x => `<li>${escapeHtml(x)}</li>`).join('')}
+          </ul>
+        </div>
+
+        <div class="guideBox">
+          <div class="tag">🧩 أمثلة سريعة في الرياضيات</div>
+          <ul class="guideList">
+            ${(g.examples||[]).map(x => `<li>${escapeHtml(x)}</li>`).join('')}
+          </ul>
+        </div>
+      </div>
+    `;
+  }
+
+  function showGuideFor(style){
+    if(!style) return;
+    els.stylePicker.value = style;
+    state.ui.guideStyle = style;
+    save();
+    renderGuide();
+    els.guideCard.scrollIntoView({ behavior:'smooth', block:'start' });
+  }
+
+  function addStudent(){
+    const name = els.newName.value.trim();
+    if(!name) return;
+    const s = {
+      id: Date.now() + Math.random(),
+      name,
+      learningStyle: learningStyles[0],
+      level: levelOptions[1]
+    };
+    state.students.push(s);
+    els.newName.value = '';
+    save();
+    render();
+  }
+
+  function deleteStudent(id){
+    state.students = state.students.filter(s => s.id !== id);
+    save(); render();
+  }
+
+  function updateField(id, field, value){
+    const s = state.students.find(s => s.id === id);
+    if(!s) return;
+    s[field] = value;
+    save();
+    renderTable();
+    renderQuickStats();
+    renderStyleStats();
+    renderLevelStats();
+  }
+
+  function render(){
+    els.grade.value = state.classInfo.className || '';
+    els.subject.value = state.classInfo.subject || '';
+    els.teacher.value = state.classInfo.teacherName || '';
+    els.gradeBadge.innerHTML = state.classInfo.className
+      ? `<div class="badge">✅ تم اختيار الصف: <strong>${escapeHtml(state.classInfo.className)}</strong></div>`
+      : '';
+
+    renderTable();
+    renderQuickStats();
+    renderStyleStats();
+    renderLevelStats();
+    renderLetterhead();
+
+    // Guide
+    els.stylePicker.value = state.ui.guideStyle || learningStyles[0];
+    renderGuide();
+  }
+
+  // Events
+  els.addBtn.addEventListener('click', addStudent);
+  els.newName.addEventListener('keydown', (e)=>{ if(e.key === 'Enter') addStudent(); });
+
+  els.search.addEventListener('input', () => {
+    state.searchQuery = els.search.value.trim().toLowerCase();
+    renderTable();
+  });
+
+  els.grade.addEventListener('change', () => {
+    state.classInfo.className = els.grade.value;
+    save(); render();
+  });
+
+  els.subject.addEventListener('input', () => {
+    state.classInfo.subject = els.subject.value;
+    save(); renderLetterhead();
+  });
+
+  els.teacher.addEventListener('input', () => {
+    state.classInfo.teacherName = els.teacher.value;
+    save(); renderLetterhead();
+  });
+
+  els.btnPrint.addEventListener('click', () => window.print());
+
+  ['inpMinistry','inpDirectorate','inpOffice','inpSchool','inpYear','inpSemester','inpPrincipal'].forEach(id => {
+    els[id].addEventListener('input', () => {
+      state.classInfo.ministry = els.inpMinistry.value.trim();
+      state.classInfo.directorate = els.inpDirectorate.value.trim();
+      state.classInfo.office = els.inpOffice.value.trim();
+      state.classInfo.schoolName = els.inpSchool.value.trim();
+      state.classInfo.academicYear = els.inpYear.value.trim();
+      state.classInfo.semester = els.inpSemester.value.trim();
+      state.classInfo.principalName = els.inpPrincipal.value.trim();
+      save(); renderLetterhead();
+    });
+  });
+
+  els.stylePicker.addEventListener('change', () => {
+    state.ui.guideStyle = els.stylePicker.value;
+    save();
+    renderGuide();
+  });
+
+  els.btnPrintGuide.addEventListener('click', () => {
+    const order = styleStatKeys;
+    const blocks = order.map(s => {
+      const g = STYLE_GUIDE[s];
+      if(!g) return '';
+      return `
+        <section class="box">
+          <h2>${escapeHtml(s)}</h2>
+          <p>${escapeHtml(g.brief)}</p>
+          <h3>استراتيجيات مناسبة</h3>
+          <ul>${(g.strategies||[]).map(x => `<li>${escapeHtml(x)}</li>`).join('')}</ul>
+          <h3>أمثلة سريعة في الرياضيات</h3>
+          <ul>${(g.examples||[]).map(x => `<li>${escapeHtml(x)}</li>`).join('')}</ul>
+        </section>
+      `;
+    }).join('');
+
+    const html = `
+      <!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"/>
+      <meta name="viewport" content="width=device-width, initial-scale=1"/>
+      <title>دليل أنماط التعلّم</title>
+      <style>
+        body{font-family:system-ui,-apple-system,Segoe UI,Roboto,"Cairo",Arial;margin:18px;color:#111827}
+        h1{margin:0 0 14px;font-size:22px}
+        h2{margin:0 0 8px;font-size:18px}
+        h3{margin:10px 0 6px;font-size:14px}
+        p{margin:0 0 8px;line-height:1.8;color:#374151}
+        ul{margin:0 0 8px;padding:0 18px 0 0;line-height:1.9}
+        .box{border:1px solid #e5e7eb;border-radius:12px;padding:12px;margin-bottom:12px}
+        @media print{ .box{break-inside:avoid} }
+      </style></head><body>
+      <h1>دليل أنماط التعلّم — ماذا يناسب كل نمط؟</h1>
+      ${blocks}
+      </body></html>
+    `;
+
+    const w = window.open('', '_blank');
+    if(!w) return alert('❌ المتصفح منع نافذة الطباعة. فعّلي السماح بالنوافذ المنبثقة.');
+    w.document.open();
+    w.document.write(html);
+    w.document.close();
+    w.focus();
+    w.print();
+  });
+
+  // Import/Export/Reset
+  els.btnSaveJSON.addEventListener('click', () => {
+    const data = { classInfo: state.classInfo, students: state.students, timestamp: new Date().toLocaleString('ar-SA') };
+    const blob = new Blob(['\ufeff' + JSON.stringify(data, null, 2)], { type:'application/json;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `سجل_البيانات_${(state.classInfo.className||'عام').replace(/\s+/g,'_')}_${new Date().toLocaleDateString('ar-SA').replace(/\//g,'-')}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(a.href);
+  });
+
+  els.btnImportJSON.addEventListener('click', () => els.fileJSON.click());
+
+  els.fileJSON.addEventListener('change', (ev) => {
+    const f = ev.target.files[0];
+    if(!f) return;
+    const fr = new FileReader();
+    fr.onload = (e) => {
+      try{
+        const data = JSON.parse(e.target.result);
+        if(!data.students || !Array.isArray(data.students)) throw new Error('bad');
+        state.classInfo = { ...state.classInfo, ...(data.classInfo||{}) };
+        state.students = data.students;
+
+        // تنظيف حقول قديمة
+        state.students.forEach(s => {
+          if('attendance' in s) delete s.attendance;
+        });
+
+        save(); render();
+        alert('✅ تم الاستيراد بنجاح!');
+      }catch(err){
+        alert('❌ ملف غير صالح.');
+      }
+    };
+    fr.readAsText(f, 'UTF-8');
+    ev.target.value = '';
+  });
+
+  els.btnSaveTxt.addEventListener('click', () => {
+    const lines = [];
+    lines.push('سجل متابعة الطلاب الإلكتروني');
+    lines.push('فكرة المعلمة فاطمة هزازي');
+    lines.push('');
+    lines.push('معلومات الصف:');
+    lines.push('الصف: ' + (state.classInfo.className || 'غير محدد'));
+    lines.push('المادة: ' + (state.classInfo.subject || 'غير محددة'));
+    lines.push('المعلم/ة: ' + (state.classInfo.teacherName || 'غير محدد'));
+    lines.push('');
+    lines.push('قائمة الطلاب:');
+    state.students.forEach((s, i) => {
+      lines.push(`${i+1}. ${s.name}`);
+      lines.push(`   - نمط المتعلم: ${s.learningStyle}`);
+      lines.push(`   - المستوى: ${s.level}`);
+    });
+
+    const blob = new Blob(['\ufeff' + lines.join('\n')], { type:'text/plain;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `سجل_نصي_${(state.classInfo.className||'الطلاب').replace(/\s+/g,'_')}_${new Date().toLocaleDateString('ar-SA').replace(/\//g,'-')}.txt`;
+    document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(a.href);
+  });
+
+  els.resetAll.addEventListener('click', () => {
+    if(!confirm('سيتم حذف جميع بيانات التطبيق المحفوظة على هذا المتصفح. متابعة؟')) return;
+    localStorage.removeItem(STORAGE_KEY);
+    state.classInfo = {
+      className:'', subject:'', teacherName:'',
+      ministry:'وزارة التعليم', directorate:'', office:'', schoolName:'',
+      academicYear:'', semester:'', principalName:''
+    };
+    state.students = [];
+    state.searchQuery = '';
+    state.ui = { guideStyle: learningStyles[0] };
+    render();
+    alert('✅ تمت إعادة التهيئة.');
+  });
+
+  load();
+  render();
+
+  function escapeHtml(str){
+    return (str||'').replace(/[&<>"']/g, function(m){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m];
+    });
+  }
+})();
+</script>
+</body>
+</html>
